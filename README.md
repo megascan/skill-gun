@@ -1,60 +1,88 @@
-# skill-gun
+# ![skill-gun — Turn a prompt into a research-backed skill.](assets/skill-gun.webp)
 
-A skill for [Claude Code](https://claude.com/claude-code) and other coding-agent harnesses that builds research-backed skills instead of letting the model wing it from training memory.
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> &nbsp;·&nbsp;
+  <a href="#use">Try it</a> &nbsp;·&nbsp;
+  <a href="#workflow">Nine-step workflow</a> &nbsp;·&nbsp;
+  <a href="SKILL.md">Read the skill</a> &nbsp;·&nbsp;
+  <a href="LICENSE">MIT license</a>
+</p>
 
-When you ask an agent to write a new skill for an unfamiliar, fast-moving, or regulated domain, it normally does two web searches and writes from stale priors. `skill-gun` forces a research-first pipeline: decompose the domain into independent axes, fan out parallel research agents across web sources, official docs, and the local codebase, verify citations, check whether the scope should split, and only then author `SKILL.md`. Multi-artifact skills must also clear a pairwise cross-reference audit and an exhaustive codebase alignment sweep.
+**skill-gun helps coding agents write and test new skills.** Describe a task you want to repeat. Once you approve the brief, your agent checks sources in parallel, writes a compact `SKILL.md`, and runs the same task with and without the new skill.
+
+Use it when the answer depends on current documentation, conventions in your repository, or rules that vary by jurisdiction.
 
 ## Install
 
-Global install for Claude Code:
+Install for all [Claude Code](https://claude.com/claude-code) projects on your machine.
 
 ```bash
-git clone https://github.com/megascan/skill-gun ~/.claude/skills/skill-gun
+git clone https://github.com/megascan/skill-gun.git ~/.claude/skills/skill-gun
 ```
 
-Project-local install:
+<details>
+<summary>One project, Codex, or Antigravity</summary>
+
+**Claude Code, one project** — run this from the project root.
 
 ```bash
-git clone https://github.com/megascan/skill-gun .claude/skills/skill-gun
+git clone https://github.com/megascan/skill-gun.git .claude/skills/skill-gun
 ```
 
-Other skill harnesses (Antigravity, Codex, etc.): clone into your harness's skills directory (for example `~/.gemini/config/skills/skill-gun` or `~/.agents/skills/skill-gun`).
+**Codex**
+
+```bash
+git clone https://github.com/megascan/skill-gun.git ~/.agents/skills/skill-gun
+```
+
+**Antigravity**
+
+```bash
+git clone https://github.com/megascan/skill-gun.git ~/.gemini/config/skills/skill-gun
+```
+
+For other agents, clone the repository into the directory where the agent looks for skills.
+
+</details>
+
+The full workflow uses parallel agents, web search, documentation lookup, and local code search. Depending on scope, the [research phase](SKILL.md#phase-3-research-blitz) can call for 20 to 100 or more agents in batches. Check your tool access and usage budget before starting.
 
 ## Use
 
-Invoke it directly or ask for a research-backed skill:
+Type `/skill-gun` in Claude Code, or ask your agent to build a research-backed skill. Try the example from the animation in a repository with release tags.
 
 ```text
-/skill-gun
+Build a skill that turns commits since the last release tag into release notes.
+Group features and fixes, link each entry to its commit, and follow the format
+of this project's changelog.
 ```
 
-It also triggers on requests like "create a skill that needs deep research", "build a research-backed skill for X", or authoring skills in unfamiliar or regulated domains.
+**You approve the brief before research starts.** For this example, decide whether to include prerelease tags and how to handle a change that was reverted before release.
+
+<p align="center">
+  <img src="assets/workflow.webp" width="736" alt="Animated example showing a release-notes prompt moving through nine stages, from intake and research to an audited and tested SKILL.md.">
+</p>
 
 ## Workflow
 
-`skill-gun` runs nine phases in order:
+| Step | What happens |
+| :--- | :--- |
+| **01 · Intake** | Agree on the audience, trigger, expected files, and boundaries. |
+| **02 · Decompose** | Break the brief into independent questions using the [research plan](references/research-plan-template.md). |
+| **03 · Research blitz** | Send [focused prompts](references/agent-prompt-templates.md) to parallel agents. Check citations and discard unsupported findings. |
+| **04 · Synthesize** | Resolve conflicting advice and record the evidence in a [research summary](references/synthesis-template.md). |
+| **05 · Scope check** | Split the skill if distinct audiences or workflows need different instructions. |
+| **06 · Author skill** | Aim for a `SKILL.md` under 500 words. Put longer examples, checklists, and templates in `references/`. |
+| **07 · Cross-reference audit** | If the skill produces multiple files, [compare every pair](references/cross-reference-audit-template.md) for conflicting rules, terms, and promises. |
+| **08 · Codebase alignment** | If the output makes claims about a repository, [check them against the code](references/codebase-sweep-template.md) and report discrepancies. |
+| **09 · Verify** | Run the same scenario with and without the skill. Check that the agent performs the applicable audits under pressure. |
 
-1. **Intake.** Ask targeted questions (capability, triggers, target user, non-goals, output artifacts, jurisdiction or compliance constraints) and get sign-off on a short Skill Brief.
-2. **Decompose.** Split the topic into independent research axes: best practices, tooling, patterns, pitfalls, production experience reports, official docs, tradeoffs, security, regulatory requirements, and required boilerplate.
-3. **Research Blitz.** Dispatch parallel batches of research agents (20 to 100+ total depending on breadth) covering web searches, library docs, authoritative URLs, and codebase pattern searches. Filter out unsourced low-confidence returns, flag contradictions, and verify every cited law, article, or RFC before keeping it.
-4. **Synthesize.** Consolidate consensus practices, anti-patterns, resolved contradictions, tooling tradeoffs, required structural elements, and per-jurisdiction rules into a Research Synthesis document.
-5. **Scope Check.** Keep it as one skill if it converges on a single workflow under ~500 words; split into separate sub-skills if there are 3+ unrelated paths, conflicting audiences, or independent sub-domains.
-6. **Author Skill.** Write a lean `SKILL.md` grounded strictly in verified research and move heavy material (comparisons, full templates, jurisdiction checklists) into `references/`.
-7. **Cross-Reference Audit.** For skills that output multiple documents or files, launch `N*(N-1)/2` pairwise consistency agents plus promise-disclosure extractors to catch conflicting numbers, terms, processes, or undisclosed behaviors.
-8. **Codebase Alignment Sweep.** For skills whose output makes claims about a codebase, run exhaustive grep agents across cookies, storage, user data, third-party SDKs, synthetic/generated data, routes, and auth flows, then emit a delta report of undisclosed items and phantom claims.
-9. **Verify.** Test baseline (without skill) vs. with-skill behavior, checking specifically that the agent runs the cross-reference audit and codebase sweep instead of skipping them under pressure.
+For the release-notes example, a useful test is a feature commit followed by a revert. Does the new skill keep that feature out of the shipped changes? Can a reader trace every remaining entry back to a commit?
 
 ## What's inside
 
-| File | Purpose |
-| --- | --- |
-| [`SKILL.md`](SKILL.md) | Full 9-phase workflow, batching rules, quality gates, and red-flag table |
-| [`references/research-plan-template.md`](references/research-plan-template.md) | Research axis breakdown and prioritized dispatch batch template |
-| [`references/agent-prompt-templates.md`](references/agent-prompt-templates.md) | Copy-ready prompts for web search, Context7 docs, codebase grep, and contradiction follow-ups |
-| [`references/synthesis-template.md`](references/synthesis-template.md) | Research synthesis layout with citation verification queue and enforceability qualifiers |
-| [`references/cross-reference-audit-template.md`](references/cross-reference-audit-template.md) | Pairwise contradiction matrix and promise-disclosure diff template |
-| [`references/codebase-sweep-template.md`](references/codebase-sweep-template.md) | Exhaustive grep sweep plan and undisclosed/phantom-claim delta report |
+[`SKILL.md`](SKILL.md) contains the instructions, batching rules, and checks for each phase. The five [reference templates](references/) are linked beside the steps that use them. Verification uses `superpowers:writing-skills` as described in [phase 9](SKILL.md#phase-9-verify).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
